@@ -176,13 +176,14 @@ export function redact(s: string): string {
 }
 
 function describeTrigger(): string {
-  if (!process.env.GITHUB_ACTIONS) return 'local run';
+  if (!process.env.GITHUB_ACTIONS && !process.env.BITBUCKET_BUILD_NUMBER) return 'local run';
   const event = process.env.GITHUB_EVENT_NAME ?? '';
   const labels: Record<string, string> = {
     schedule: 'daily CI run',
     push: 'CI run (push)',
     pull_request: 'CI run (pull request, @smoke only)',
     workflow_dispatch: 'CI run (started manually)',
+    manual: 'CI run (started manually)', // Bitbucket: scripts/bitbucket-run.sh sets GITHUB_EVENT_NAME
   };
   // RUN_GREP: optional, set by the workflow to the "grep" input of a manual run
   const grep = process.env.RUN_GREP?.trim();
@@ -191,7 +192,7 @@ function describeTrigger(): string {
 
 function githubRunUrl(): string | undefined {
   const { GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID } = process.env;
-  if (!GITHUB_SERVER_URL || !GITHUB_REPOSITORY || !GITHUB_RUN_ID) return undefined;
+  if (!GITHUB_SERVER_URL || !GITHUB_REPOSITORY || !GITHUB_RUN_ID) return process.env.RUN_LINK || undefined; // Bitbucket
   return `${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}`;
 }
 

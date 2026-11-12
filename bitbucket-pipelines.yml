@@ -1,0 +1,61 @@
+# WeCycle storefront tests on Bitbucket Pipelines (environment: staging).
+#
+# Pipelines
+#   pull-requests            : @smoke only, never uploaded to the central report
+#   custom: full-regression  : full suite, uploaded to Profihost. Schedule it in Pipelines > Schedules:
+#                              weekdays ~17:00 UTC. Central report reads at 19:00 UTC; runs must finish by 18:55 UTC.
+#   custom: manual           : full suite, or only tests matching GREP. Filtered runs are not uploaded,
+#                              so a partial run never replaces the day's real result.
+#
+# Repository variables (Repository settings > Repository variables, mark secrets as Secured), same names as before:
+#   required: BASE_URL, NEW_ACCOUNT_PASSWORD
+#   Admin API: ADMIN_CLIENT_ID + ADMIN_CLIENT_SECRET (or ADMIN_USERNAME + ADMIN_PASSWORD)
+#   optional : SW_ACCESS_KEY, PROMOTION_CODE, HTTP_USERNAME, HTTP_PASSWORD
+#   upload   : PROFIHOST_HOST, PROFIHOST_USER, optional PROFIHOST_PORT,
+#              PROFIHOST_SSH_KEY_B64, PROFIHOST_KNOWN_HOSTS_B64 (base64, because Bitbucket variables are one line)
+#              While PROFIHOST_HOST is empty the upload is skipped with a notice.
+
+# Keep the tag in sync with @playwright/test in package.json
+image: mcr.microsoft.com/playwright:v1.63.0-noble
+
+definitions:
+  caches:
+    npm: $HOME/.npm
+  steps:
+    - step: &tests
+        name: Tests (staging)
+        size: 2x # 8 GB: the suite runs 4 workers in CI (playwright.config.ts). 2x uses build minutes twice as fast.
+        max-time: 90
+        caches:
+          - npm
+        script:
+          - echo "overridden per pipeline"
+        artifacts:
+          - qa-report/** # summary.json + results.json (no traces/screenshots: off in CI)
+          - run-summary/** # status report, no URLs
+
+pipelines:
+  pull-requests:
+    '**':
+      - step:
+          <<: *tests
+          name: Smoke (staging)
+          script:
+            - QA_TRIGGER=pull_request GREP=@smoke bash scripts/bitbucket-run.sh
+
+  custom:
+    full-regression:
+      - step:
+          <<: *tests
+          script:
+            - QA_TRIGGER=schedule bash scripts/bitbucket-run.sh
+
+    manual:
+      - variables:
+          - name: GREP
+            default: ""
+      - step:
+          <<: *tests
+          name: Tests (staging, manual)
+          script:
+            - QA_TRIGGER=manual bash scripts/bitbucket-run.sh

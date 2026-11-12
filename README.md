@@ -172,35 +172,33 @@ WeCycle-only features (bicycle leasing, store pickup, Usercentrics consent, …)
 
 ---
 
-## CI (GitHub Actions)
+## CI (Bitbucket Pipelines)
 
-`.github/workflows/playwright.yml`:
+`bitbucket-pipelines.yml` + `scripts/bitbucket-run.sh`, environment `staging`:
 
-- **Scheduled** → full suite on weekdays (Mon–Fri) at **17:17 UTC** (18:17 Berlin winter time,
-  19:17 summer time), environment `staging`. The run must finish by 18:55 UTC (central report, see below).
-- **Manual run** (*Actions → WeCycle storefront tests → Run workflow*) → full regression, or only
-  tests matching the optional `grep` input.
+- **Scheduled** → `custom: full-regression`, set up in *Pipelines → Schedules* for weekdays around
+  **17:00 UTC**. The run must finish by 18:55 UTC (central report, see below).
+- **Manual run** (*Pipelines → Run pipeline → custom: manual*) → full regression, or only tests matching
+  the optional `GREP` variable. Filtered runs are not uploaded to the central report.
 - **Pull requests** → smoke suite (`@smoke`), not uploaded to the central report.
-- One job, 4 workers. Only one run at a time (`concurrency`): a new run waits until the running one has finished.
-- **The repository is public**, so:
-  - no artifacts are uploaded (anyone with a GitHub account could download them) — results are on the
-    run's summary page and in the central QA report;
-  - traces, videos and screenshots are off in CI (still on for local runs);
-  - URL and credentials come only from **secrets**, never from variables (variables are shown in plain text).
+- One step (size 2x, 4 workers). Artifacts: `qa-report/**` and `run-summary/**` only.
+  Traces, videos and screenshots stay off in CI (still on for local runs).
+- `scripts/bitbucket-run.sh` maps Bitbucket's run data (branch, commit, run link) to the names the shared
+  reporting scripts read, so `make-summary.ts` and `upload-to-profihost.sh` stay identical across QA repos.
 
-Configuration (*Settings → Secrets and variables → Actions → Secrets*):
+Configuration (*Repository settings → Repository variables*, every secret marked **Secured**):
 
-| Secret | Purpose |
+| Variable | Purpose |
 |---|---|
 | `BASE_URL` | shop URL (required) |
 | `NEW_ACCOUNT_PASSWORD` | password of registered test customers (required) |
 | `ADMIN_CLIENT_ID` / `ADMIN_CLIENT_SECRET` (or `ADMIN_USERNAME` / `ADMIN_PASSWORD`) | Admin API (cleanup, stock) |
 | `SW_ACCESS_KEY`, `PROMOTION_CODE`, `HTTP_USERNAME` / `HTTP_PASSWORD` | optional |
-| `PROFIHOST_HOST`, `PROFIHOST_USER`, `PROFIHOST_SSH_KEY`, `PROFIHOST_KNOWN_HOSTS`, optional `PROFIHOST_PORT` | central QA reporting upload (see below) |
+| `PROFIHOST_HOST`, `PROFIHOST_USER`, `PROFIHOST_SSH_KEY_B64`, `PROFIHOST_KNOWN_HOSTS_B64`, optional `PROFIHOST_PORT` | central QA reporting upload (see below) |
 
 ## Central QA reporting
 
-Every scheduled or manual CI run is uploaded to Profihost; a central job builds the daily QA report at
+Every scheduled or unfiltered manual CI run is uploaded to Profihost; a central job builds the daily QA report at
 **19:00 UTC** from today's (UTC) uploads, using the **latest run of the day** per project/environment.
 
 1. **Run tests** — the JSON reporter writes `qa-report/results.json` (git-ignored).
@@ -221,13 +219,13 @@ Secrets for the upload:
 |---|---|
 | `PROFIHOST_HOST` | SFTP host. **While it is empty, the upload is skipped** (notice) and the pipeline stays green. |
 | `PROFIHOST_USER` | SFTP user |
-| `PROFIHOST_SSH_KEY` | ed25519 private key (whole file content) |
-| `PROFIHOST_KNOWN_HOSTS` | output of `ssh-keyscan <host>` (`ssh-keyscan -p <port> <host>` for a non-22 port); the host key is checked strictly |
+| `PROFIHOST_SSH_KEY_B64` | ed25519 private key, base64-encoded (macOS: `base64 -i keyfile`) |
+| `PROFIHOST_KNOWN_HOSTS_B64` | output of `ssh-keyscan <host>` (`ssh-keyscan -p <port> <host>` for a non-22 port), base64-encoded; the host key is checked strictly |
 | `PROFIHOST_PORT` | optional, default 22 |
 
 If `PROFIHOST_HOST` is set but one of user / key / known-hosts is missing, the upload counts as failed (warning).
 
-**Re-run rule:** after a hotfix, re-run the suite by hand (*Run workflow*, `grep` empty), then re-run the
+**Re-run rule:** after a hotfix, re-run the suite by hand (*Run pipeline → custom: manual*, `GREP` empty), then re-run the
 central report job — it uses the latest run of the day.
 
 Local check:
@@ -237,7 +235,7 @@ npm run test:summary                                              # self-check o
 PROJECT=wecycle ENVIRONMENT=staging OWNER="Erjon Januzaj" npm run summary   # after a local test run
 ```
 
-The workflow uses the official `mcr.microsoft.com/playwright` image — keep its version in sync with
+The pipeline uses the official `mcr.microsoft.com/playwright` image — keep its version in sync with
 `@playwright/test`.
 
 ## Run summary (status report)
