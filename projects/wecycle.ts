@@ -125,8 +125,9 @@ const config: ProjectConfig = {
   ],
 
   // staging is slow: category pages 5–16 s, search ~7 s, suggest ~3.5 s (measured 2026-10-21);
-  // "every main category opens" walks home → category 8 times (> 120 s)
-  timeouts: { test: 240_000, expect: 20_000, action: 30_000, navigation: 45_000 },
+  // "every main category opens" walks home → category 8 times (> 120 s).
+  // navigation 90 s: on 2026-11-04 the homepage sometimes took > 45 s (15 page.goto timeouts, no real failures)
+  timeouts: { test: 240_000, expect: 20_000, action: 30_000, navigation: 90_000 },
 
   preset: {
     // Usercentrics consent overlay would cover the page in every test
@@ -237,4 +238,45 @@ export const wecycleClientData = {
   salePath: '/Sale/',
   // client-side "lettersOnly" check on the first name
   lettersOnlyMessage: 'Bitte verwende nur Buchstaben.',
+
+  // --- verified 2026-10-30 ---
+  // CMS page with the "Welches Rad passt zu dir?" quiz (4 questions + body measures)
+  bikeGuidePath: '/Service/Bike-Guide/',
+  bikeGuideAnswers: { einsatz: 'alltag', antrieb: 'classic', untergrund: 'asphalt', erfahrung: 'einsteiger' },
+  bikeGuideExpected: { name: 'Cityrad', link: '/fahrraeder/cityraeder/' },
+  bikeGuideHeightMax: 210,
+  // bike in stock: sticky purchase bar, tabs, "Set vervollständigen" cross-selling, size dropdown
+  featureBikePath: '/Cube-Agree-C-62-Pro-Carbon-Rennrad-bali-prism-2026/492939',
+  // bike whose only size is sold out ("Nicht verfügbar")
+  soldOutBikePath: '/Cube-Aim-Pro-27.5-29-MTB-Fahrrad-shiftdust-blau-2025/475740',
+  deliveryTime: /Lieferzeit: \d+-\d+ Werktage/,
+  optionStockStatus: /Sofort verfügbar|Lieferbar|Bestellbar|Nicht verfügbar/,
+  specificationLabels: ['Farbe', 'Modelljahr'],
+  // footer service / legal pages (Kontakt is covered by the core forms test)
+  footerPages: [
+    '/Service/Bike-Guide/',
+    '/Service/Fahrradleasing/',
+    '/Service/Fahrradleasing-Arbeitgeber/',
+    '/Service/Fahrradwerkstatt/',
+    '/Service/Fahrradversand/',
+    '/Service/Finanzierung/',
+    '/Service/Batterieentsorgung/',
+    '/we-cycle/UEber-uns/',
+    '/we-cycle/Unsere-Stores/',
+    '/we-cycle/Karriere/',
+    '/Hilfe-Kontakt/Versand-Kosten/',
+    '/Hilfe-Kontakt/Zahlungsarten/',
+    '/Information/AGB/',
+    '/Information/Impressum/',
+    '/Information/Datenschutz/',
+    '/Information/Widerrufsrecht/',
+    '/Information/Datenschutzhinweis-fuer-KI/',
+    '/portus/widerruf',
+  ],
+  // password recovery: client-side messages (form is never sent)
+  recoverInvalidEmailMessage: 'Ungültige E-Mail-Adresse',
+  recoverEmptyMessage: 'Die Eingabe darf nicht leer sein.',
+  // empty cart offers "Produktnummer" quick add
+  unknownProductNumber: 'zzq-0000-nope',
+  unknownProductMessage: /Produkt "zzq-0000-nope" konnte nicht gefunden werden/,
 } as const;
