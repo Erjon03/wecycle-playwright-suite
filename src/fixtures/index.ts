@@ -134,6 +134,19 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     await use(context);
   },
 
+  page: async ({ page, cfg }, use) => {
+    for (const { overlay, close } of cfg.preset?.dismissOverlays ?? []) {
+      await page.addLocatorHandler(page.locator(overlay).first(), async (popup) => {
+        // a close click during the fade-in animation is ignored (Bootstrap modal) → retry until it is gone
+        await expect(async () => {
+          await popup.locator(close).first().click({ timeout: 2_000 });
+          await expect(popup).toBeHidden({ timeout: 1_500 });
+        }).toPass({ timeout: 15_000 });
+      });
+    }
+    await use(page);
+  },
+
   header: async ({ page, cfg }, use) => use(new Header(page, cfg)),
   navigation: async ({ page, cfg }, use) => use(new MainNavigation(page, cfg)),
   cookieBanner: async ({ page, cfg }, use) => use(new CookieBanner(page, cfg)),

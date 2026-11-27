@@ -88,6 +88,12 @@ export interface BrowserPreset {
   cookies?: Record<string, string>;
   /** URL patterns aborted in the browser (third-party popups/widgets), e.g. /klaviyo\.com/. */
   blockUrls?: RegExp[];
+  /**
+   * Shop popups that can open at any moment (e.g. a campaign modal shown a few seconds after load)
+   * and would block clicks. Before every action, if `overlay` is visible, `close` is clicked first
+   * (Playwright `page.addLocatorHandler`). Use when the popup can't be suppressed via storage/blockUrls.
+   */
+  dismissOverlays?: { overlay: string; close: string }[];
 }
 
 export interface ProjectConfig {

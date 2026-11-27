@@ -39,7 +39,9 @@ test.describe('WeCycle edge cases', { tag: '@client' }, () => {
     }
   });
 
-  test('first name with digits is rejected', async ({ page, cfg, auth }) => {
+  test('first name with digits is rejected', async ({ page, cfg, auth, requireWriteAccess }) => {
+    // submits an almost valid form — skipped in read-only (production) runs
+    void requireWriteAccess;
     await auth.openRegister();
     await auth.fillRegistration(buildCustomer(cfg, { firstName: 'Solution25' }));
     await auth.submitRegistration();
@@ -50,7 +52,9 @@ test.describe('WeCycle edge cases', { tag: '@client' }, () => {
     await expect(page).toHaveURL(/\/account\/register/);
   });
 
-  test('password confirmation that does not match is rejected', async ({ page, cfg, auth }) => {
+  test('password confirmation that does not match is rejected', async ({ page, cfg, auth, requireWriteAccess }) => {
+    // submits an almost valid form — skipped in read-only (production) runs
+    void requireWriteAccess;
     await auth.openRegister();
     const customer = buildCustomer(cfg);
     await auth.fillRegistration(customer);

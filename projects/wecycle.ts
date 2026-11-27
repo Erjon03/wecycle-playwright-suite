@@ -132,6 +132,9 @@ const config: ProjectConfig = {
   preset: {
     // Usercentrics consent overlay would cover the page in every test
     blockUrls: [/usercentrics\.eu/],
+    // Campaign popup ("10 % RABATT SICHERN"): opens 3 s after load, once per browser session, on every page.
+    // Its "closed" flag is stored under a per-campaign hash, so it can't be preset — close it when it shows.
+    dismissOverlays: [{ overlay: '#wecycleCampaignPopup.show', close: '.wecycle-campaign-popup__close' }],
   },
 
   // Custom WeCycle theme — verified against the live storefront on 2026-10-21 (first full run + DOM probes).
