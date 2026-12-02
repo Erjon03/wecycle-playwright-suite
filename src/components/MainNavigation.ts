@@ -32,7 +32,12 @@ export class MainNavigation extends BasePage {
       // dropdown opened → use the "show category" link inside the flyout
       const inFlyout = this.$(this.s.navigation.flyout).locator('visible=true').locator(`a[href="${href}"]`).first();
       if (await inFlyout.isVisible()) {
-        await Promise.all([this.page.waitForURL((u) => u.pathname === target), inFlyout.click()]);
+        // a late overlay (e.g. a campaign popup) can close the flyout while we click → reopen it and retry
+        await expect(async () => {
+          if (!(await inFlyout.isVisible())) await link.click();
+          await inFlyout.click({ timeout: 5_000, noWaitAfter: true });
+          await this.page.waitForURL((u) => u.pathname === target, { timeout: 15_000 });
+        }).toPass({ timeout: 45_000 });
       } else {
         // plain link (no dropdown) on a slow page load
         await this.page.waitForURL((u) => u.pathname === target);

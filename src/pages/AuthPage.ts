@@ -58,7 +58,17 @@ export class AuthPage extends BasePage {
 
     // inverted checkbox: checked = continue as guest
     const guest = r.guestCheckbox ? form.locator(r.guestCheckbox) : undefined;
-    if (guest && (await guest.count())) await guest.setChecked(!!opts.guest, { force: true });
+    if (guest && (await guest.count())) {
+      const id = await guest.getAttribute('id');
+      const label = id ? form.locator(`label[for="${id}"]`) : undefined;
+      if (label && (await label.isVisible())) {
+        // themes with a custom-styled checkbox: a forced click on the input can miss it → click the label like a shopper
+        if ((await guest.isChecked()) !== !!opts.guest) await label.click();
+        await expect(guest).toBeChecked({ checked: !!opts.guest });
+      } else {
+        await guest.setChecked(!!opts.guest, { force: true });
+      }
+    }
 
     // /checkout/register: checkbox; /account/login: hidden input (value=1) → leave it alone
     const createAccount = form.locator(`${r.createAccount}[type="checkbox"]`);

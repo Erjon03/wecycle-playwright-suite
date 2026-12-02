@@ -20,10 +20,15 @@ test.describe('WeCycle edge cases', { tag: '@client' }, () => {
   test('"Artikel pro Seite" switches the listing from 24 to 48 products', async ({ listing, wecycleListing }) => {
     await listing.open(data.listingLimitPath);
     await expect(wecycleListing.currentLimit).toHaveText(String(data.listingDefaultLimit));
-    await expect(listing.productBoxes).toHaveCount(data.listingDefaultLimit);
+    // the grid can hold promo tiles that take a slot, so the product count may be a little below the limit
+    const productCount = () => listing.productBoxes.count();
+    await expect.poll(productCount).toBeGreaterThan(data.listingDefaultLimit - 5);
+    await expect.poll(productCount).toBeLessThanOrEqual(data.listingDefaultLimit);
 
     await wecycleListing.chooseLimit(data.listingLimit);
-    await expect(listing.productBoxes).toHaveCount(data.listingLimit);
+    await expect.poll(productCount).toBeGreaterThan(data.listingDefaultLimit);
+    await expect.poll(productCount).toBeGreaterThan(data.listingLimit - 5);
+    await expect.poll(productCount).toBeLessThanOrEqual(data.listingLimit);
     await expect(wecycleListing.currentLimit).toHaveText(String(data.listingLimit));
   });
 
